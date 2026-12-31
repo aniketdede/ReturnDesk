@@ -10,3 +10,5 @@ export const POST = (req: Request, { params }: Ctx) =>
     const note = await prisma.note.create({ data: { requestId: row.id, body } });
     return Response.json({ data: note }, { status: 201 });
   });
+
+export { methodNotAllowed as GET, methodNotAllowed as PUT, methodNotAllowed as PATCH, methodNotAllowed as DELETE } from "@/lib/http";  

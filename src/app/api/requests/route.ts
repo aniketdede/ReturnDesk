@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { handle, toDto } from "@/lib/http";
 import { createSchema, listSchema } from "@/lib/validation";
 
+
 export const GET = (req: Request) =>
   handle(async () => {
     const params = [...new URL(req.url).searchParams].filter(([, v]) => v !== "");
@@ -40,3 +41,5 @@ export const POST = (req: Request) =>
     const created = await prisma.returnRequest.create({ data });
     return Response.json({ data: toDto(created) }, { status: 201 });
   });
+
+export { methodNotAllowed as PUT, methodNotAllowed as PATCH, methodNotAllowed as DELETE } from "@/lib/http";  

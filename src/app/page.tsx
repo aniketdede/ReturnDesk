@@ -37,6 +37,13 @@ export default function Home() {
     set(e.target.value);
     setPage(1);
   };
+  const clearFilters = () => {
+    setText("");
+    setQ("");
+    setStatus("");
+    setReason("");
+    setPage(1);
+  };
 
   return (
     <main className="mx-auto max-w-3xl space-y-4 p-4">
@@ -64,19 +71,29 @@ export default function Home() {
         </select>
       </div>
 
+      <div className="flex justify-between text-sm">
+        <span>{!loading && !result.error && `${result.total} requests found`}</span>
+        {(text || status || reason) && (
+          <button className="text-blue-500 underline" onClick={clearFilters}>Clear filters</button>
+        )}
+      </div>
+
       {loading ? <p>Loading…</p>
         : result.error ? <p className="text-red-600">{result.error}</p>
-          : result.data.length === 0 ? <p>No requests found.</p>
-            : result.data.map((r) => (
-              <Link key={r.id} href={`/requests/${r.id}`} className="block rounded border border-gray-400 p-3">
-                <div className="flex justify-between gap-2">
-                  <b>{r.reference}</b>
-                  <span className={`rounded px-2 text-sm text-black ${COLORS[r.status]}`}>{label(r.status)}</span>
-                </div>
-                <p className="break-words">{r.customerName} · {r.orderNo}</p>
-                <p className="text-sm">{r.itemName} × {r.quantity} · {label(r.reason)}</p>
-              </Link>
-            ))}
+        : result.data.length === 0 ? <p>No requests found.</p>
+        : result.data.map((r) => (
+          <Link key={r.id} href={`/requests/${r.id}`}
+            className="block rounded-xl border border-gray-500/30 p-4 shadow-sm transition hover:border-blue-500 hover:bg-blue-500/5">
+            <div className="flex justify-between gap-2">
+              <b>{r.reference}</b>
+              <span className={`rounded-full px-3 py-0.5 text-sm font-medium text-black ${COLORS[r.status]}`}>
+                {label(r.status)}
+              </span>
+            </div>
+            <p className="break-words">{r.customerName} · {r.orderNo}</p>
+            <p className="text-sm text-gray-500">{r.itemName} × {r.quantity} · {label(r.reason)}</p>
+          </Link>
+        ))}
 
       <div className="flex items-center justify-between">
         <button className={button} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>

@@ -30,3 +30,6 @@ export const DELETE = (_req: Request, { params }: Ctx) =>
     if (!count) throw new ApiError(409, "CANNOT_REMOVE", "Only Open or Rejected requests can be removed");
     return new Response(null, { status: 204 });
   });
+
+
+export { methodNotAllowed as PUT, methodNotAllowed as POST } from "@/lib/http";  

@@ -31,3 +31,6 @@ export const POST = (req: Request, { params }: Ctx) =>
     if (!count) throw new ApiError(409, "CONFLICT", "Request changed, please reload");
     return Response.json({ data: toDto(await findRequest(id)) });
   });
+
+
+export { methodNotAllowed as GET, methodNotAllowed as PUT, methodNotAllowed as PATCH, methodNotAllowed as DELETE } from "@/lib/http";  
