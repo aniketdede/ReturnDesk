@@ -1,69 +1,88 @@
-import Image from "next/image";
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { api, button, COLORS, input, label, REASONS, Req, STATUSES } from "@/lib/client";
+
+type Result = { url: string; data: Req[]; total: number; error?: string };
 
 export default function Home() {
+  const [text, setText] = useState("");
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+  const [reason, setReason] = useState("");
+  const [sort, setSort] = useState("createdAt:desc");
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<Result>();
+
+  // Debounce: search 400ms after typing stops
+  useEffect(() => {
+    const t = setTimeout(() => { setQ(text); setPage(1); }, 400);
+    return () => clearTimeout(t);
+  }, [text]);
+
+  const [field, order] = sort.split(":");
+  const url = "/api/requests?" + new URLSearchParams({ q, status, reason, sort: field, order, page: String(page) });
+  const loading = result?.url !== url;
+
+  useEffect(() => {
+    let stale = false;
+    api<Result>(url)
+      .then((r) => { if (!stale) setResult({ ...r, url }); })
+      .catch((e) => { if (!stale) setResult({ url, data: [], total: 0, error: e.message }); });
+    return () => { stale = true; };
+  }, [url]);
+
+  const pages = Math.max(1, Math.ceil((result?.total ?? 0) / 10));
+  const filter = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLSelectElement>) => {
+    set(e.target.value);
+    setPage(1);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="mx-auto max-w-3xl space-y-4 p-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">ReturnDesk</h1>
+        <Link className={button} href="/requests/new">New request</Link>
+      </div>
+      <input className={input} placeholder="Search customer, order or reference"
+        value={text} maxLength={100} onChange={(e) => setText(e.target.value)} />
+      <div className="grid gap-2 sm:grid-cols-3">
+        <select className={input} value={status} onChange={filter(setStatus)}>
+          <option value="">All statuses</option>
+          {STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
+        </select>
+        <select className={input} value={reason} onChange={filter(setReason)}>
+          <option value="">All reasons</option>
+          {REASONS.map((r) => <option key={r} value={r}>{label(r)}</option>)}
+        </select>
+        <select className={input} value={sort} onChange={filter(setSort)}>
+          <option value="createdAt:desc">Newest first</option>
+          <option value="createdAt:asc">Oldest first</option>
+          <option value="customerName:asc">Customer A–Z</option>
+          <option value="orderNo:asc">Order number</option>
+          <option value="status:asc">Status</option>
+        </select>
+      </div>
+
+      {loading ? <p>Loading…</p>
+        : result.error ? <p className="text-red-600">{result.error}</p>
+          : result.data.length === 0 ? <p>No requests found.</p>
+            : result.data.map((r) => (
+              <Link key={r.id} href={`/requests/${r.id}`} className="block rounded border border-gray-400 p-3">
+                <div className="flex justify-between gap-2">
+                  <b>{r.reference}</b>
+                  <span className={`rounded px-2 text-sm text-black ${COLORS[r.status]}`}>{label(r.status)}</span>
+                </div>
+                <p className="break-words">{r.customerName} · {r.orderNo}</p>
+                <p className="text-sm">{r.itemName} × {r.quantity} · {label(r.reason)}</p>
+              </Link>
+            ))}
+
+      <div className="flex items-center justify-between">
+        <button className={button} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+        <span>Page {page} of {pages}</span>
+        <button className={button} disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+      </div>
+    </main>
   );
 }

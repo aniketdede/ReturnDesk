@@ -8,7 +8,7 @@ const text = z.string().trim().min(1).max(200);
 export const createSchema = z.strictObject({
   customerName: text,
   customerEmail: z.email(),
-  customerPhone: text.optional(),
+  customerPhone: text.nullable().optional(),
   orderNo: text,
   itemName: text,
   quantity: z.number().int().min(1).max(1000),
